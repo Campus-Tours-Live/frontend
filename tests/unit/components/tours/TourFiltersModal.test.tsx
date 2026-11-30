@@ -17,7 +17,7 @@ describe("TourFiltersModal", () => {
       />,
     );
     expect(screen.queryByLabelText(/topic/i)).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Sort by"), "RATING");
+    await user.click(screen.getByRole("button", { name: "Top rated" }));
     expect(onApply).not.toHaveBeenCalled(); // draft only
     await user.click(screen.getByRole("button", { name: "Show 42 tours" }));
     expect(onApply).toHaveBeenCalledWith({ sort: "RATING" });
@@ -31,7 +31,10 @@ describe("TourFiltersModal", () => {
       <TourFiltersModal open sort="RATING" resultCount={5} onApply={onApply} onClose={jest.fn()} />,
     );
     await user.click(screen.getByRole("button", { name: "Clear all" }));
-    expect(screen.getByLabelText("Sort by")).toHaveValue("RECOMMENDED");
+    expect(screen.getByRole("button", { name: "Recommended" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(onApply).not.toHaveBeenCalled();
   });
 
@@ -48,7 +51,7 @@ describe("TourFiltersModal", () => {
       />,
     );
     // user edits the draft but does NOT apply
-    await user.selectOptions(screen.getByLabelText("Sort by"), "RATING");
+    await user.click(screen.getByRole("button", { name: "Top rated" }));
     // close, then reopen with a different committed sort
     rerender(
       <TourFiltersModal
@@ -69,7 +72,10 @@ describe("TourFiltersModal", () => {
       />,
     );
     // draft reseeds from the current `sort` prop (PRICE_ASC), NOT the abandoned RATING edit
-    expect(screen.getByLabelText("Sort by")).toHaveValue("PRICE_ASC");
+    expect(screen.getByRole("button", { name: "Lowest price" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(onApply).not.toHaveBeenCalled();
   });
 });

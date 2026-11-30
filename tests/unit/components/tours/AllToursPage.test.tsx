@@ -141,15 +141,14 @@ describe("AllToursPage", () => {
     expect(replace).toHaveBeenCalledWith("/tours?topic=DORM_HOUSING", { scroll: false });
   });
 
-  it("disables the Filters button (coming soon) — it does not open the modal", async () => {
+  it("opens the Filters modal from the Filters button", async () => {
     mockCatalog({ items: [tour], totalPages: 1, totalElements: 1 });
     const user = userEvent.setup();
     render(<AllToursPage />);
     const filters = screen.getByRole("button", { name: /filters/i });
-    expect(filters).toBeDisabled();
-    expect(filters).toHaveTextContent(/soon/i);
+    expect(filters).toBeEnabled();
     await user.click(filters);
-    expect(screen.queryByRole("button", { name: /show 1 tours/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /show 1 tours/i })).toBeInTheDocument();
   });
 
   it("renders loading, empty, and fallback states", async () => {
