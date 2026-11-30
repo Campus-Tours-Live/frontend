@@ -29,19 +29,6 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
-// The real TourFiltersBar's "Filters" button is `disabled` ("Coming soon"), so it can't be used to
-// drive AllToursPage's open/close/apply wiring for TourFiltersModal (setModalOpen(true)/onClose/
-// onApply — lines that render the modal) from a real click in this suite yet. Stub just the
-// trigger so this file can exercise that wiring for when the button ships enabled; the modal
-// itself (TourFiltersModal) is NOT mocked — it renders and behaves for real once opened.
-jest.mock("@/components/tours/TourFiltersBar", () => ({
-  TourFiltersBar: ({ onOpenFilters }: { onOpenFilters: () => void }) => (
-    <button type="button" onClick={onOpenFilters}>
-      open-filters-test-hook
-    </button>
-  ),
-}));
-
 const mockUseTourCatalog = useTourCatalog as jest.MockedFunction<typeof useTourCatalog>;
 const refetch = jest.fn();
 
@@ -96,10 +83,10 @@ describe("AllToursPage — filters modal wiring", () => {
     render(<AllToursPage />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "open-filters-test-hook" }));
+    await user.click(screen.getByRole("button", { name: /^filters$/i }));
     expect(screen.getByRole("dialog", { name: "Filters" })).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Sort by"), "RATING");
+    await user.click(screen.getByRole("button", { name: "Top rated" }));
     await user.click(screen.getByRole("button", { name: "Show 1 tours" }));
 
     expect(replace).toHaveBeenCalledWith("/tours?sort=RATING", { scroll: false });
@@ -110,7 +97,7 @@ describe("AllToursPage — filters modal wiring", () => {
     const user = userEvent.setup();
     render(<AllToursPage />);
 
-    await user.click(screen.getByRole("button", { name: "open-filters-test-hook" }));
+    await user.click(screen.getByRole("button", { name: /^filters$/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Close" }));
