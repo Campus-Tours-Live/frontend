@@ -28,6 +28,7 @@ import PublicLayout from "@/app/(public)/layout";
 import AuthLayout from "@/app/(auth)/layout";
 import ProfilePage from "@/app/(app)/profile/page";
 import SupportPage from "@/app/(app)/support/page";
+import { SUPPORT_EMAIL } from "@/components/support/faqItems";
 import PaymentMethodsPage from "@/app/(app)/payment-methods/page";
 import StaffPage from "@/app/staff/page";
 import NotFound from "@/app/not-found";
@@ -99,9 +100,14 @@ describe("static / shell pages", () => {
     expect(screen.getByTestId("guide-profile-page")).toBeInTheDocument();
   });
 
-  it("support placeholder shows its heading", () => {
+  it("support page shows its heading, FAQ and contact link", () => {
     render(<SupportPage />);
-    expect(screen.getByText("Support")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Support" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "How do I book a tour?" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: SUPPORT_EMAIL })).toHaveAttribute(
+      "href",
+      `mailto:${SUPPORT_EMAIL}`,
+    );
   });
 
   it("payment methods placeholder shows its heading", () => {
