@@ -19,7 +19,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     id: "cancel-booking",
     question: "Can I cancel a booking?",
     answer:
-      "Yes. You can cancel an upcoming booking from your dashboard. Open the booking and choose cancel.",
+      "You can't cancel a booking from the app yet. If you need to cancel, email us using the address below and include your tour details.",
   },
   {
     id: "no-times",
