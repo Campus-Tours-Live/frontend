@@ -72,7 +72,7 @@ const PARTICIPANT_NAV: NavGroup[] = [
     label: "Help",
     items: [
       { label: "Trust & safety", icon: ShieldCheck },
-      { label: "Support", icon: CircleHelp },
+      { label: "Support", icon: CircleHelp, href: "/support" },
     ],
   },
 ];
@@ -107,7 +107,7 @@ const GUIDE_NAV: NavGroup[] = [
     label: "Help",
     items: [
       { label: "Trust & safety", icon: ShieldCheck },
-      { label: "Support", icon: CircleHelp },
+      { label: "Support", icon: CircleHelp, href: "/support" },
     ],
   },
 ];
