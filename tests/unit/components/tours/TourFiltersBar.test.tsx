@@ -59,17 +59,17 @@ describe("TourFiltersBar", () => {
     expect(onTopicsChange).toHaveBeenLastCalledWith([]);
   });
 
-  it("disables the Filters button (coming soon) and does not open the modal", async () => {
+  it("enables the Filters button and opens the modal on click", async () => {
     const onOpenFilters = jest.fn();
     const user = userEvent.setup();
     render(
       <TourFiltersBar topicIds={[]} onTopicsChange={jest.fn()} onOpenFilters={onOpenFilters} />,
     );
     const filters = screen.getByRole("button", { name: /filters/i });
-    expect(filters).toBeDisabled();
-    expect(filters).toHaveTextContent(/soon/i);
+    expect(filters).toBeEnabled();
+    expect(filters).not.toHaveTextContent(/soon/i);
     await user.click(filters);
-    expect(onOpenFilters).not.toHaveBeenCalled();
+    expect(onOpenFilters).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Any" })).toHaveAttribute("aria-pressed", "true");
   });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Heading, Modal, SelectField } from "@/components/ui";
+import { Button, Chip, Heading, Modal } from "@/components/ui";
 import type { TourCatalogSort } from "@/lib/data-access";
 
 const SORTS: { value: TourCatalogSort; label: string }[] = [
@@ -51,6 +51,7 @@ export function TourFiltersModal({
       open={open}
       onClose={onClose}
       labelledBy="tour-filters-title"
+      className="max-w-lg"
       header={
         <Heading as="h2" size="h4" id="tour-filters-title">
           Filters
@@ -67,17 +68,22 @@ export function TourFiltersModal({
         </div>
       }
     >
-      <SelectField
-        label="Sort by"
-        value={draftSort}
-        onChange={(e) => setDraftSort(e.target.value as TourCatalogSort)}
-      >
-        {SORTS.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
-          </option>
-        ))}
-      </SelectField>
+      <section aria-labelledby="tour-filters-sort-title">
+        <Heading as="h3" size="medium" id="tour-filters-sort-title">
+          Sort by
+        </Heading>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SORTS.map((s) => (
+            <Chip
+              key={s.value}
+              active={draftSort === s.value}
+              onClick={() => setDraftSort(s.value)}
+            >
+              {s.label}
+            </Chip>
+          ))}
+        </div>
+      </section>
     </Modal>
   );
 }
