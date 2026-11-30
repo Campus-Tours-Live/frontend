@@ -109,6 +109,12 @@ describe("AccountNav — participant", () => {
 
     expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
   });
+
+  it("links Support to /support", () => {
+    render(<AccountNav />);
+
+    expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute("href", "/support");
+  });
 });
 
 describe("AccountNav — guide", () => {
@@ -140,6 +146,7 @@ describe("AccountNav — guide", () => {
     expect(screen.queryByText("My bookings")).not.toBeInTheDocument();
     expect(screen.queryByText("Guardian & consent")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
+    expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute("href", "/support");
   });
 
   it("shows the default 'Guide account' subtitle when not pending verification", () => {
