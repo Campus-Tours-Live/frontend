@@ -61,9 +61,12 @@ describe("PendingActionsCard", () => {
     expect(screen.queryByText("Guide response pending")).not.toBeInTheDocument();
   });
 
-  it("renders a View link on the guide response card", () => {
+  it("renders a disabled View button (not a link) until /my-bookings route is implemented", () => {
     render(<PendingActionsCard actions={emptyActions} waitingBooking={waitingBooking} />);
-    expect(screen.getByRole("link", { name: "View" })).toBeInTheDocument();
+    const btn = screen.getByRole("button", { name: "View" });
+    expect(btn).toBeInTheDocument();
+    expect(btn).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "View" })).not.toBeInTheDocument();
   });
 
   it("renders guide response card without deadline line when guideResponseDeadline is null", () => {

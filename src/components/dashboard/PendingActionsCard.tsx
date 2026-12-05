@@ -1,4 +1,4 @@
-import { Heading, Body, Link } from "@/components/ui";
+import { Heading, Body, Button } from "@/components/ui";
 import type { PendingActions, BookingResponse } from "@/lib/data-access";
 
 interface CounterProps {
@@ -47,9 +47,10 @@ function GuideResponsePending({ booking }: GuideResponseProps) {
             </Body>
           )}
         </div>
-        <Link href={`/my-bookings`} variant="secondary" size="small" className="shrink-0">
+        {/* /my-bookings not yet implemented — disabled until the route exists */}
+        <Button variant="secondary" size="small" className="shrink-0" disabled>
           View
-        </Link>
+        </Button>
       </div>
     </div>
   );
