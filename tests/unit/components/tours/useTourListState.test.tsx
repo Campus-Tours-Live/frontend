@@ -62,11 +62,49 @@ describe("useTourListState", () => {
     expect(replace.mock.calls.at(-1)![0] as string).not.toContain("topic=");
   });
 
-  it("changeSort=RECOMMENDED removes the sort param (default omitted)", () => {
-    search = "sort=RATING";
+  it("reads whole-dollar price bounds from the URL", () => {
+    search = "minPrice=30&maxPrice=90";
     const { result } = renderHook(() => useTourListState());
-    act(() => result.current.changeSort("RECOMMENDED"));
-    expect(replace).toHaveBeenCalledWith("/tours", { scroll: false });
+    expect(result.current.minPrice).toBe(30);
+    expect(result.current.maxPrice).toBe(90);
+  });
+
+  it("treats a missing, blank, negative, or non-integer price param as no bound", () => {
+    for (const q of ["", "minPrice=", "minPrice=-5", "minPrice=1.5", "minPrice=abc"]) {
+      search = q;
+      const { result } = renderHook(() => useTourListState());
+      expect(result.current.minPrice).toBeUndefined();
+      expect(result.current.maxPrice).toBeUndefined();
+    }
+  });
+
+  it("keeps a price of 0 as a real bound", () => {
+    search = "minPrice=0";
+    const { result } = renderHook(() => useTourListState());
+    expect(result.current.minPrice).toBe(0);
+  });
+
+  it("applyFilters writes sort and price in one replace and resets to page 1", () => {
+    search = "page=4&topic=DORM_HOUSING";
+    const { result } = renderHook(() => useTourListState());
+    act(() => result.current.applyFilters({ sort: "PRICE_ASC", minPrice: 30, maxPrice: 90 }));
+    expect(replace).toHaveBeenCalledTimes(1);
+    const url = replace.mock.calls[0]![0] as string;
+    const params = new URLSearchParams(url.split("?")[1]);
+    expect(params.get("sort")).toBe("PRICE_ASC");
+    expect(params.get("minPrice")).toBe("30");
+    expect(params.get("maxPrice")).toBe("90");
+    expect(params.get("page")).toBeNull();
+    expect(params.get("topic")).toBe("DORM_HOUSING"); // untouched
+  });
+
+  it("applyFilters removes the default sort and any cleared price bound", () => {
+    search = "sort=RATING&minPrice=30&maxPrice=90";
+    const { result } = renderHook(() => useTourListState());
+    act(() =>
+      result.current.applyFilters({ sort: "RECOMMENDED", minPrice: undefined, maxPrice: 90 }),
+    );
+    expect(replace).toHaveBeenCalledWith("/tours?maxPrice=90", { scroll: false });
   });
 
   it("setPage pushes a 1-based page param; page 0 omits it", () => {

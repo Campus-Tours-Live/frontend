@@ -206,9 +206,11 @@ export function AllToursPage() {
     universityId,
     topicIds: rawTopicIds,
     sort,
+    minPrice,
+    maxPrice,
     page,
     changeTopics,
-    changeSort,
+    applyFilters,
     setPage,
     reset: resetState,
   } = useTourListState();
@@ -229,13 +231,15 @@ export function AllToursPage() {
       q: query.trim() || undefined,
       universityId: universityId || undefined,
       topicIds: topicIds.length ? topicIds : undefined,
+      minPriceCents: minPrice === undefined ? undefined : minPrice * 100,
+      maxPriceCents: maxPrice === undefined ? undefined : maxPrice * 100,
       sort,
       page,
       // A common multiple of the grid's column counts (1 / 2 / 3) so every full page fills
       // complete rows at any width — no empty bottom-right cell on the 3-column desktop layout.
       limit: 24,
     }),
-    [query, universityId, sort, topicIds, page],
+    [query, universityId, sort, topicIds, minPrice, maxPrice, page],
   );
 
   const { data, isLoading, isError, refetch } = useTourCatalog(filters);
@@ -307,8 +311,15 @@ export function AllToursPage() {
           open={modalOpen}
           onClose={() => setModalOpen(false)}
           sort={sort}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          base={{
+            q: query.trim() || undefined,
+            universityId: universityId || undefined,
+            topicIds: topicIds.length ? topicIds : undefined,
+          }}
           resultCount={data?.totalElements ?? tours.length}
-          onApply={({ sort: next }) => changeSort(next)}
+          onApply={applyFilters}
         />
 
         <div className="mt-8">

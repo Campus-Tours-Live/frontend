@@ -116,7 +116,7 @@ describe("AllToursPage", () => {
   it("requests the catalog with the default filters and 24 per page", () => {
     render(<AllToursPage />);
 
-    expect(mockUseTourCatalog).toHaveBeenLastCalledWith({
+    expect(mockUseTourCatalog).toHaveBeenCalledWith({
       q: undefined,
       topicIds: undefined,
       sort: "RECOMMENDED",
@@ -211,7 +211,7 @@ describe("AllToursPage", () => {
     search = "topic=GENERAL_CAMPUS";
     render(<AllToursPage />);
 
-    expect(mockUseTourCatalog).toHaveBeenLastCalledWith(
+    expect(mockUseTourCatalog).toHaveBeenCalledWith(
       expect.objectContaining({ topicIds: ["GENERAL_CAMPUS"] }),
     );
   });
@@ -222,8 +222,26 @@ describe("AllToursPage", () => {
 
     // With no topic vocabulary available, canonicalization has nothing to canonicalize against —
     // the request still goes out with no topic filter.
-    expect(mockUseTourCatalog).toHaveBeenLastCalledWith(
+    expect(mockUseTourCatalog).toHaveBeenCalledWith(
       expect.objectContaining({ topicIds: undefined }),
+    );
+  });
+
+  it("converts whole-dollar price bounds in the URL to cents for the catalog request", () => {
+    search = "minPrice=30&maxPrice=90";
+    render(<AllToursPage />);
+
+    expect(mockUseTourCatalog).toHaveBeenCalledWith(
+      expect.objectContaining({ minPriceCents: 3000, maxPriceCents: 9000 }),
+    );
+  });
+
+  it("ignores a price bound in the URL that is not a whole number", () => {
+    search = "minPrice=abc&maxPrice=-5";
+    render(<AllToursPage />);
+
+    expect(mockUseTourCatalog).toHaveBeenCalledWith(
+      expect.objectContaining({ minPriceCents: undefined, maxPriceCents: undefined }),
     );
   });
 

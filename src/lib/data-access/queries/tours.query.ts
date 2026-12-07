@@ -9,6 +9,8 @@ export function toursPath(filters: TourCatalogFilters = {}) {
   if (filters.universityId) params.set("universityId", filters.universityId);
   for (const id of filters.topicIds ?? []) params.append("topic", id);
   if (filters.q) params.set("q", filters.q);
+  if (filters.minPriceCents != null) params.set("minPriceCents", String(filters.minPriceCents));
+  if (filters.maxPriceCents != null) params.set("maxPriceCents", String(filters.maxPriceCents));
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.page != null && filters.page > 0) params.set("page", String(filters.page));
   if (filters.limit != null && filters.limit > 0) params.set("limit", String(filters.limit));
