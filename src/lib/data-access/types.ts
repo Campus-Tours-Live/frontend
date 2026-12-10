@@ -359,6 +359,10 @@ export interface TourCatalogFilters {
   /** Already-canonical topic ids (see `canonicalizeTopicIds`) — never re-derived here. */
   topicIds?: string[];
   q?: string;
+  /** Inclusive lower price bound in cents; omit for no lower bound. */
+  minPriceCents?: number;
+  /** Inclusive upper price bound in cents; omit for no upper bound. */
+  maxPriceCents?: number;
   sort?: TourCatalogSort;
   /** Zero-based page index. @default 0 */
   page?: number;

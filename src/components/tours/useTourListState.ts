@@ -7,15 +7,29 @@ import type { TourCatalogSort } from "@/lib/data-access";
 const SORTS = new Set<TourCatalogSort>(["RECOMMENDED", "RATING", "PRICE_ASC", "PRICE_DESC"]);
 const QUERY_DEBOUNCE_MS = 250;
 
+/** A whole-dollar price from the URL: a non-negative integer, else `undefined` (ignored). */
+function parsePrice(raw: string | null): number | undefined {
+  if (raw === null || !/^\d+$/.test(raw.trim())) return undefined;
+  return Number(raw.trim());
+}
+
 export interface TourListState {
   query: string;
   universityId: string;
   topicIds: string[];
   sort: TourCatalogSort;
+  /** Inclusive price bounds in whole US dollars; `undefined` = no bound on that side. */
+  minPrice: number | undefined;
+  maxPrice: number | undefined;
   page: number;
   changeQuery: (v: string) => void;
   changeTopics: (ids: string[]) => void;
-  changeSort: (v: TourCatalogSort) => void;
+  /** Apply sort and price bounds together as one URL update (the Filters modal's "Show N tours"). */
+  applyFilters: (next: {
+    sort: TourCatalogSort;
+    minPrice: number | undefined;
+    maxPrice: number | undefined;
+  }) => void;
   setPage: (p: number) => void;
   reset: () => void;
 }
@@ -47,6 +61,8 @@ export function useTourListState(): TourListState {
   const universityId = params.get("universityId") ?? "";
   const sortParam = params.get("sort") as TourCatalogSort | null;
   const sort = sortParam && SORTS.has(sortParam) ? sortParam : "RECOMMENDED";
+  const minPrice = parsePrice(params.get("minPrice"));
+  const maxPrice = parsePrice(params.get("maxPrice"));
   const pageParam = Number(params.get("page"));
   const page = Number.isFinite(pageParam) && pageParam > 1 ? pageParam - 1 : 0;
 
@@ -100,11 +116,17 @@ export function useTourListState(): TourListState {
     (ids: string[]) => router.replace(buildUrl({ page: null }, ids), { scroll: false }),
     [router, buildUrl],
   );
-  const changeSort = useCallback(
-    (v: TourCatalogSort) =>
-      router.replace(buildUrl({ sort: v === "RECOMMENDED" ? null : v, page: null }), {
-        scroll: false,
-      }),
+  const applyFilters = useCallback(
+    (next: { sort: TourCatalogSort; minPrice: number | undefined; maxPrice: number | undefined }) =>
+      router.replace(
+        buildUrl({
+          sort: next.sort === "RECOMMENDED" ? null : next.sort,
+          minPrice: next.minPrice === undefined ? null : String(next.minPrice),
+          maxPrice: next.maxPrice === undefined ? null : String(next.maxPrice),
+          page: null,
+        }),
+        { scroll: false },
+      ),
     [router, buildUrl],
   );
   const setPage = useCallback(
@@ -121,10 +143,12 @@ export function useTourListState(): TourListState {
     universityId,
     topicIds,
     sort,
+    minPrice,
+    maxPrice,
     page,
     changeQuery: setQuery,
     changeTopics,
-    changeSort,
+    applyFilters,
     setPage,
     reset,
   };

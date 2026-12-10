@@ -85,4 +85,27 @@ describe("useTourCatalog", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
   });
+
+  it("sends the price bounds as cents query params", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { data: [] }));
+
+    const { result } = renderHook(
+      () => useTourCatalog({ minPriceCents: 3000, maxPriceCents: 9000 }),
+      { wrapper: makeWrapper() },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(String(fetchMock.mock.calls[0]![0])).toContain(
+      "/v1/tours?minPriceCents=3000&maxPriceCents=9000",
+    );
+  });
+
+  it("does not request anything while disabled", async () => {
+    const { result } = renderHook(() => useTourCatalog({}, { enabled: false }), {
+      wrapper: makeWrapper(),
+    });
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

@@ -28,6 +28,18 @@ describe("toursPath", () => {
     expect(toursPath({})).toBe("/v1/tours");
   });
 
+  it("emits the price bounds in cents when set", () => {
+    expect(toursPath({ minPriceCents: 3000, maxPriceCents: 9000 })).toBe(
+      "/v1/tours?minPriceCents=3000&maxPriceCents=9000",
+    );
+    expect(toursPath({ minPriceCents: 3000 })).toBe("/v1/tours?minPriceCents=3000");
+    expect(toursPath({ maxPriceCents: 9000 })).toBe("/v1/tours?maxPriceCents=9000");
+  });
+
+  it("keeps a zero price bound (0 is a bound, not 'unset')", () => {
+    expect(toursPath({ minPriceCents: 0 })).toBe("/v1/tours?minPriceCents=0");
+  });
+
   it("defaults filters to {} when called with no argument", () => {
     expect(toursPath()).toBe("/v1/tours");
   });
