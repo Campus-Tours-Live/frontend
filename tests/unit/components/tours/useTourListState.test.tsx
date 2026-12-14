@@ -78,6 +78,20 @@ describe("useTourListState", () => {
     }
   });
 
+  it("drops both bounds when the URL's minimum is above its maximum", () => {
+    search = "minPrice=90&maxPrice=10";
+    const { result } = renderHook(() => useTourListState());
+    expect(result.current.minPrice).toBeUndefined();
+    expect(result.current.maxPrice).toBeUndefined();
+  });
+
+  it("ignores a URL price above the cap but keeps the other bound", () => {
+    search = "minPrice=30&maxPrice=30000000";
+    const { result } = renderHook(() => useTourListState());
+    expect(result.current.minPrice).toBe(30);
+    expect(result.current.maxPrice).toBeUndefined();
+  });
+
   it("keeps a price of 0 as a real bound", () => {
     search = "minPrice=0";
     const { result } = renderHook(() => useTourListState());

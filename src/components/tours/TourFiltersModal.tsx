@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Button, Chip, Heading, Modal, TextField } from "@/components/ui";
+import { useDebounced } from "@/hooks";
 import { useTourCatalog, type TourCatalogFilters, type TourCatalogSort } from "@/lib/data-access";
+import { MAX_PRICE_DOLLARS, parseWholeDollars } from "./price";
 
 const SORTS: { value: TourCatalogSort; label: string }[] = [
   { value: "RECOMMENDED", label: "Recommended" },
@@ -22,14 +24,22 @@ export interface TourFiltersApplied {
   maxPrice: number | undefined;
 }
 
+const PREVIEW_DEBOUNCE_MS = 250;
+
 type PriceParse = { value: number | undefined; error?: string };
 
 /** An empty box means "no bound"; otherwise it must be a whole, non-negative dollar amount. */
 function parsePriceText(text: string): PriceParse {
-  const t = text.trim();
-  if (t === "") return { value: undefined };
-  if (!/^\d+$/.test(t)) return { value: undefined, error: "Enter a whole dollar amount" };
-  return { value: Number(t) };
+  if (text.trim() === "") return { value: undefined };
+  const value = parseWholeDollars(text);
+  if (value === undefined) return { value, error: "Enter a whole dollar amount" };
+  if (value > MAX_PRICE_DOLLARS) {
+    return {
+      value: undefined,
+      error: `Enter $${MAX_PRICE_DOLLARS.toLocaleString("en-US")} or less`,
+    };
+  }
+  return { value };
 }
 
 /**
@@ -45,7 +55,6 @@ export function TourFiltersModal({
   minPrice,
   maxPrice,
   base = {},
-  resultCount,
   onApply,
 }: {
   open: boolean;
@@ -54,8 +63,6 @@ export function TourFiltersModal({
   minPrice?: number;
   maxPrice?: number;
   base?: TourFiltersBase;
-  /** Count for the currently applied filters — shown until the live draft count arrives. */
-  resultCount: number;
   onApply: (next: TourFiltersApplied) => void;
 }) {
   const [draftSort, setDraftSort] = useState<TourCatalogSort>(sort);
@@ -88,20 +95,26 @@ export function TourFiltersModal({
       : undefined;
   const valid = !min.error && !max.error && !rangeError;
 
-  // Live count for the draft, so the button never advertises a stale number. Only runs while the
-  // modal is open and the draft is valid; the list's own request is untouched.
+  // Live count for the draft. It is shown only when it belongs to what is in the boxes right now;
+  // while typing, loading or after a failed request the button reads "Show tours" rather than
+  // advertise a stale number. Sort does not change the count, so it is left out of the request.
+  const settledMin = useDebounced(draftMin, PREVIEW_DEBOUNCE_MS);
+  const settledMax = useDebounced(draftMax, PREVIEW_DEBOUNCE_MS);
+  const settled = settledMin === draftMin && settledMax === draftMax;
   const preview = useTourCatalog(
     {
       ...base,
       minPriceCents: min.value === undefined ? undefined : min.value * 100,
       maxPriceCents: max.value === undefined ? undefined : max.value * 100,
-      sort: draftSort,
       page: 0,
       limit: 1,
     },
-    { enabled: open && valid },
+    { enabled: open && valid && settled },
   );
-  const count = valid ? (preview.data?.totalElements ?? resultCount) : undefined;
+  const count =
+    valid && settled && !preview.isPlaceholderData && !preview.isError
+      ? preview.data?.totalElements
+      : undefined;
 
   const clearAll = () => {
     setDraftSort("RECOMMENDED");
