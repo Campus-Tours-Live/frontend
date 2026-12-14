@@ -150,4 +150,9 @@ describe("tourDetailOptions", () => {
       escalate: "none",
     });
   });
+
+  it("repeats durationMin for each selected length", () => {
+    expect(toursPath({ durationMin: [30, 45] })).toBe("/v1/tours?durationMin=30&durationMin=45");
+    expect(toursPath({ durationMin: [] })).toBe("/v1/tours");
+  });
 });

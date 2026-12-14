@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Chip, Heading, Modal, TextField } from "@/components/ui";
 import { useDebounced } from "@/hooks";
+import { TOUR_DURATIONS } from "@/lib/tour-durations";
 import { useTourCatalog, type TourCatalogFilters, type TourCatalogSort } from "@/lib/data-access";
 import { MAX_PRICE_DOLLARS, parseWholeDollars } from "./price";
 
@@ -22,6 +23,8 @@ export interface TourFiltersApplied {
   /** Whole US dollars, inclusive; `undefined` = no bound. */
   minPrice: number | undefined;
   maxPrice: number | undefined;
+  /** Selected tour lengths in minutes; empty = any length. */
+  durations: number[];
 }
 
 const PREVIEW_DEBOUNCE_MS = 250;
@@ -43,10 +46,10 @@ function parsePriceText(text: string): PriceParse {
 }
 
 /**
- * TourFiltersModal — the Airbnb-style Filters dialog for /tours: Sort by and Price range (Topic
- * lives in the search + quick-chips, so it is intentionally excluded here). Edits are a draft;
+ * TourFiltersModal — the Airbnb-style Filters dialog for /tours: Sort by, Price range and Duration
+ * (Topic lives in the search + quick-chips, so it is intentionally excluded here). Edits are a draft;
  * "Show N tours" applies and closes (N is a live count for the draft), "Clear all" resets the
- * draft to Recommended with no price bounds.
+ * draft to Recommended with no price bounds or duration.
  */
 export function TourFiltersModal({
   open,
@@ -54,6 +57,7 @@ export function TourFiltersModal({
   sort,
   minPrice,
   maxPrice,
+  durations = [],
   base = {},
   onApply,
 }: {
@@ -62,12 +66,14 @@ export function TourFiltersModal({
   sort: TourCatalogSort;
   minPrice?: number;
   maxPrice?: number;
+  durations?: number[];
   base?: TourFiltersBase;
   onApply: (next: TourFiltersApplied) => void;
 }) {
   const [draftSort, setDraftSort] = useState<TourCatalogSort>(sort);
   const [draftMin, setDraftMin] = useState(minPrice === undefined ? "" : String(minPrice));
   const [draftMax, setDraftMax] = useState(maxPrice === undefined ? "" : String(maxPrice));
+  const [draftDurations, setDraftDurations] = useState(durations);
   // Reseed the draft from the applied filters whenever the modal transitions to open — computed
   // during render (not an effect) per React's "adjusting state" guidance, since this component
   // stays mounted across open/close (only Modal's own render is gated on `open`).
@@ -80,6 +86,7 @@ export function TourFiltersModal({
       setDraftSort(sort);
       setDraftMin(minPrice === undefined ? "" : String(minPrice));
       setDraftMax(maxPrice === undefined ? "" : String(maxPrice));
+      setDraftDurations(durations);
     }
   }
 
@@ -106,6 +113,7 @@ export function TourFiltersModal({
       ...base,
       minPriceCents: min.value === undefined ? undefined : min.value * 100,
       maxPriceCents: max.value === undefined ? undefined : max.value * 100,
+      durationMin: draftDurations.length ? draftDurations : undefined,
       page: 0,
       limit: 1,
     },
@@ -120,11 +128,23 @@ export function TourFiltersModal({
     setDraftSort("RECOMMENDED");
     setDraftMin("");
     setDraftMax("");
+    setDraftDurations([]);
+  };
+
+  const toggleDuration = (minutes: number) => {
+    setDraftDurations((prev) =>
+      TOUR_DURATIONS.filter((d) => (d === minutes ? !prev.includes(d) : prev.includes(d))),
+    );
   };
 
   const apply = () => {
     if (!valid) return;
-    onApply({ sort: draftSort, minPrice: min.value, maxPrice: max.value });
+    onApply({
+      sort: draftSort,
+      minPrice: min.value,
+      maxPrice: max.value,
+      durations: draftDurations,
+    });
     onClose();
   };
 
@@ -191,6 +211,23 @@ export function TourFiltersModal({
               onChange={(e) => setDraftMax(e.target.value)}
               error={max.error}
             />
+          </div>
+        </section>
+
+        <section aria-labelledby="tour-filters-duration-title">
+          <Heading as="h3" size="medium" id="tour-filters-duration-title">
+            Duration
+          </Heading>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {TOUR_DURATIONS.map((minutes) => (
+              <Chip
+                key={minutes}
+                active={draftDurations.includes(minutes)}
+                onClick={() => toggleDuration(minutes)}
+              >
+                {minutes} min
+              </Chip>
+            ))}
           </div>
         </section>
       </div>

@@ -101,7 +101,9 @@ describe("useTourListState", () => {
   it("applyFilters writes sort and price in one replace and resets to page 1", () => {
     search = "page=4&topic=DORM_HOUSING";
     const { result } = renderHook(() => useTourListState());
-    act(() => result.current.applyFilters({ sort: "PRICE_ASC", minPrice: 30, maxPrice: 90 }));
+    act(() =>
+      result.current.applyFilters({ sort: "PRICE_ASC", minPrice: 30, maxPrice: 90, durations: [] }),
+    );
     expect(replace).toHaveBeenCalledTimes(1);
     const url = replace.mock.calls[0]![0] as string;
     const params = new URLSearchParams(url.split("?")[1]);
@@ -116,9 +118,34 @@ describe("useTourListState", () => {
     search = "sort=RATING&minPrice=30&maxPrice=90";
     const { result } = renderHook(() => useTourListState());
     act(() =>
-      result.current.applyFilters({ sort: "RECOMMENDED", minPrice: undefined, maxPrice: 90 }),
+      result.current.applyFilters({
+        sort: "RECOMMENDED",
+        minPrice: undefined,
+        maxPrice: 90,
+        durations: [],
+      }),
     );
     expect(replace).toHaveBeenCalledWith("/tours?maxPrice=90", { scroll: false });
+  });
+
+  it("reads supported durations from repeated or comma params, ignoring the rest", () => {
+    search = "duration=90&duration=30,75&duration=30&duration=abc";
+    const { result } = renderHook(() => useTourListState());
+    expect(result.current.durations).toEqual([30, 90]);
+  });
+
+  it("applyFilters replaces the repeated duration params", () => {
+    search = "duration=30&duration=45";
+    const { result } = renderHook(() => useTourListState());
+    act(() =>
+      result.current.applyFilters({
+        sort: "RECOMMENDED",
+        minPrice: undefined,
+        maxPrice: undefined,
+        durations: [60, 90],
+      }),
+    );
+    expect(replace).toHaveBeenCalledWith("/tours?duration=60&duration=90", { scroll: false });
   });
 
   it("setPage pushes a 1-based page param; page 0 omits it", () => {

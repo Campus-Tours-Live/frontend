@@ -41,6 +41,7 @@ describe("TourFiltersModal", () => {
       sort: "RATING",
       minPrice: undefined,
       maxPrice: undefined,
+      durations: [],
     });
     expect(onClose).toHaveBeenCalled();
   });
@@ -53,7 +54,12 @@ describe("TourFiltersModal", () => {
     await user.type(screen.getByLabelText("Maximum"), "90");
     await user.click(screen.getByRole("button", { name: "Lowest price" }));
     await user.click(screen.getByRole("button", { name: /^Show/ }));
-    expect(onApply).toHaveBeenCalledWith({ sort: "PRICE_ASC", minPrice: 30, maxPrice: 90 });
+    expect(onApply).toHaveBeenCalledWith({
+      sort: "PRICE_ASC",
+      minPrice: 30,
+      maxPrice: 90,
+      durations: [],
+    });
   });
 
   it("seeds the price boxes from the applied bounds", () => {
@@ -72,6 +78,7 @@ describe("TourFiltersModal", () => {
       sort: "RECOMMENDED",
       minPrice: undefined,
       maxPrice: 80,
+      durations: [],
     });
   });
 
@@ -95,7 +102,12 @@ describe("TourFiltersModal", () => {
     await user.type(screen.getByLabelText("Minimum"), "5");
     await user.type(screen.getByLabelText("Maximum"), "500");
     await user.click(await screen.findByRole("button", { name: /^Show \d+ tours$/ }));
-    expect(onApply).toHaveBeenCalledWith({ sort: "RECOMMENDED", minPrice: 5, maxPrice: 500 });
+    expect(onApply).toHaveBeenCalledWith({
+      sort: "RECOMMENDED",
+      minPrice: 5,
+      maxPrice: 500,
+      durations: [],
+    });
   });
 
   it("accepts zero as a bound", async () => {
@@ -105,7 +117,12 @@ describe("TourFiltersModal", () => {
     render(<TourFiltersModal {...BASE_PROPS} onApply={onApply} />);
     await user.type(screen.getByLabelText("Minimum"), "0");
     await user.click(await screen.findByRole("button", { name: /^Show \d+ tours$/ }));
-    expect(onApply).toHaveBeenCalledWith({ sort: "RECOMMENDED", minPrice: 0, maxPrice: undefined });
+    expect(onApply).toHaveBeenCalledWith({
+      sort: "RECOMMENDED",
+      minPrice: 0,
+      maxPrice: undefined,
+      durations: [],
+    });
   });
 
   it("starts with empty boxes that read as no bound", () => {
@@ -251,5 +268,30 @@ describe("TourFiltersModal", () => {
     await user.type(screen.getByLabelText("Maximum"), "30000000");
     expect(screen.getByText("Enter $10,000 or less")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show tours" })).toBeDisabled();
+  });
+
+  it("applies several durations in list order, and a second click removes one", async () => {
+    const onApply = jest.fn();
+    const user = userEvent.setup();
+    render(<TourFiltersModal {...BASE_PROPS} onApply={onApply} />);
+    await user.click(screen.getByRole("button", { name: "90 min" }));
+    await user.click(screen.getByRole("button", { name: "30 min" }));
+    await user.click(screen.getByRole("button", { name: "45 min" }));
+    await user.click(screen.getByRole("button", { name: "45 min" }));
+    expect(mockUseTourCatalog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ durationMin: [30, 90] }),
+      { enabled: true },
+    );
+    await user.click(screen.getByRole("button", { name: /^Show/ }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ durations: [30, 90] }));
+  });
+
+  it("seeds the duration chips from the applied filters and Clear all unselects them", async () => {
+    const user = userEvent.setup();
+    render(<TourFiltersModal {...BASE_PROPS} durations={[60]} onApply={jest.fn()} />);
+    const chip = screen.getByRole("button", { name: "60 min" });
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(chip).toHaveAttribute("aria-pressed", "false");
   });
 });

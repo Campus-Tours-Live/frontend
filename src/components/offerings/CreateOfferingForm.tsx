@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { formSubmitErrorMessage } from "@/lib/errors";
+import { TOUR_DURATIONS } from "@/lib/tour-durations";
 import {
   Alert,
   Body,
@@ -32,7 +33,6 @@ import {
   type Offering,
 } from "@/lib/data-access";
 
-const DURATIONS = [30, 45, 60, 90] as const;
 const MAX_FEATURES = 3;
 const UNVERIFIED_REASON = "Verify your school email to create tours for this campus.";
 
@@ -355,7 +355,7 @@ export function CreateOfferingForm({ offering }: { offering?: Offering }) {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectField label="Duration" {...register("durationMin")}>
-            {DURATIONS.map((duration) => (
+            {TOUR_DURATIONS.map((duration) => (
               <option key={duration} value={duration}>
                 {duration} minutes
               </option>

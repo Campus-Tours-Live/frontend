@@ -11,6 +11,7 @@ export function toursPath(filters: TourCatalogFilters = {}) {
   if (filters.q) params.set("q", filters.q);
   if (filters.minPriceCents != null) params.set("minPriceCents", String(filters.minPriceCents));
   if (filters.maxPriceCents != null) params.set("maxPriceCents", String(filters.maxPriceCents));
+  for (const minutes of filters.durationMin ?? []) params.append("durationMin", String(minutes));
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.page != null && filters.page > 0) params.set("page", String(filters.page));
   if (filters.limit != null && filters.limit > 0) params.set("limit", String(filters.limit));
