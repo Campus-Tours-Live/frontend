@@ -80,6 +80,20 @@ export function useHeaderSearch() {
 
   const [q, setQ] = useState(urlQ);
   const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(urlTopicIds);
+  // The URL also changes from outside the header (the /tours topic chips, back/forward), so bring the
+  // draft along. Each field follows only its own param, which keeps an unsubmitted edit through
+  // unrelated changes such as sort or page. Adjusted during render rather than in an effect.
+  const urlTopicKey = urlTopicIds.join();
+  const [seenUrlQ, setSeenUrlQ] = useState(urlQ);
+  const [seenUrlTopicKey, setSeenUrlTopicKey] = useState(urlTopicKey);
+  if (seenUrlQ !== urlQ) {
+    setSeenUrlQ(urlQ);
+    setQ(urlQ);
+  }
+  if (seenUrlTopicKey !== urlTopicKey) {
+    setSeenUrlTopicKey(urlTopicKey);
+    setSelectedTopicIds(urlTopicIds);
+  }
   const [searchFocusWithin, setSearchFocusWithin] = useState(false);
   const [forceExpanded, setForceExpanded] = useState(false);
   const [pendingFocus, setPendingFocus] = useState(false);
@@ -272,15 +286,36 @@ export function useHeaderSearch() {
     setPanelVisible(true);
   }, []);
 
-  /** Toggle a single topic in the Topic module's draft (multi-select — the panel stays open). */
-  const toggleTopic = useCallback((id: string) => {
-    setSelectedTopicIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  }, []);
+  /** On /tours the desktop Topic module applies as it changes, like the page's topic chips, so the two
+   *  never disagree. Elsewhere, and in the mobile sheet, it stays a draft until Search. Only `topic`
+   *  (and `page`) change: a half-typed university name is not committed along the way. */
+  const changeTopics = useCallback(
+    (ids: string[]) => {
+      setSelectedTopicIds(ids);
+      if (!onTours || sheetOpen) return;
+      const next = new URLSearchParams(params.toString());
+      next.delete("topic");
+      for (const id of canonicalizeTopicIds(ids, allTopicValues)) next.append("topic", id);
+      next.delete("page");
+      const qs = next.toString();
+      router.replace(qs ? `/tours?${qs}` : "/tours", { scroll: false });
+    },
+    [onTours, sheetOpen, params, allTopicValues, router],
+  );
 
-  /** "All topics" — clears the draft selection (canonical "no filter" is `[]`, not a per-id list). */
-  const clearTopics = useCallback(() => setSelectedTopicIds([]), []);
+  /** Toggle a single topic in the Topic module (multi-select — the panel stays open). */
+  const toggleTopic = useCallback(
+    (id: string) =>
+      changeTopics(
+        selectedTopicIds.includes(id)
+          ? selectedTopicIds.filter((x) => x !== id)
+          : [...selectedTopicIds, id],
+      ),
+    [changeTopics, selectedTopicIds],
+  );
+
+  /** "All topics" — clears the selection (canonical "no filter" is `[]`, not a per-id list). */
+  const clearTopics = useCallback(() => changeTopics([]), [changeTopics]);
 
   const onSearchFocusCapture = useCallback(() => setSearchFocusWithin(true), []);
   const onSearchBlurCapture = useCallback((e: React.FocusEvent<HTMLElement>) => {
