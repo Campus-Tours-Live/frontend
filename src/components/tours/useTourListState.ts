@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { TourCatalogSort } from "@/lib/data-access";
+import { TOUR_DURATIONS } from "@/lib/tour-durations";
 import { MAX_PRICE_DOLLARS, parseWholeDollars } from "./price";
 
 const SORTS = new Set<TourCatalogSort>(["RECOMMENDED", "RATING", "PRICE_ASC", "PRICE_DESC"]);
@@ -22,14 +23,17 @@ export interface TourListState {
   /** Inclusive price bounds in whole US dollars; `undefined` = no bound on that side. */
   minPrice: number | undefined;
   maxPrice: number | undefined;
+  /** Selected tour lengths in minutes; empty = any length. */
+  durations: number[];
   page: number;
   changeQuery: (v: string) => void;
   changeTopics: (ids: string[]) => void;
-  /** Apply sort and price bounds together as one URL update (the Filters modal's "Show N tours"). */
+  /** Apply the Filters modal's choices together as one URL update ("Show N tours"). */
   applyFilters: (next: {
     sort: TourCatalogSort;
     minPrice: number | undefined;
     maxPrice: number | undefined;
+    durations: number[];
   }) => void;
   setPage: (p: number) => void;
   reset: () => void;
@@ -69,24 +73,24 @@ export function useTourListState(): TourListState {
   const inverted = rawMin !== undefined && rawMax !== undefined && rawMin > rawMax;
   const minPrice = inverted ? undefined : rawMin;
   const maxPrice = inverted ? undefined : rawMax;
+  // Same forms as `topic`; anything that is not a supported length is ignored. Ordered and
+  // de-duplicated by filtering the supported list.
+  const requested = new Set(params.getAll("duration").flatMap((s) => s.split(",")));
+  const durations = TOUR_DURATIONS.filter((d) => requested.has(String(d)));
   const pageParam = Number(params.get("page"));
   const page = Number.isFinite(pageParam) && pageParam > 1 ? pageParam - 1 : 0;
 
   const urlQuery = params.get("q") ?? "";
   const [query, setQuery] = useState(urlQuery);
 
-  // Build a URL from a partial patch of the current params; "" / null delete the key.
-  // `topicPatch`, when provided, replaces the (possibly repeated) `topic` key wholesale.
+  // Build a URL from a partial patch of the current params; "" / null delete the key, and an array
+  // replaces a repeated key wholesale.
   const buildUrl = useCallback(
-    (patch: Record<string, string | null>, topicPatch?: string[]) => {
+    (patch: Record<string, string | string[] | null>) => {
       const next = new URLSearchParams(params.toString());
       for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === "") next.delete(k);
-        else next.set(k, v);
-      }
-      if (topicPatch !== undefined) {
-        next.delete("topic");
-        for (const id of topicPatch) next.append("topic", id);
+        next.delete(k);
+        for (const value of Array.isArray(v) ? v : [v]) if (value) next.append(k, value);
       }
       const qs = next.toString();
       return qs ? `${pathname}?${qs}` : pathname;
@@ -119,16 +123,17 @@ export function useTourListState(): TourListState {
   }, [query, urlQuery, router, buildUrl]);
 
   const changeTopics = useCallback(
-    (ids: string[]) => router.replace(buildUrl({ page: null }, ids), { scroll: false }),
+    (ids: string[]) => router.replace(buildUrl({ topic: ids, page: null }), { scroll: false }),
     [router, buildUrl],
   );
   const applyFilters = useCallback(
-    (next: { sort: TourCatalogSort; minPrice: number | undefined; maxPrice: number | undefined }) =>
+    (next: Parameters<TourListState["applyFilters"]>[0]) =>
       router.replace(
         buildUrl({
           sort: next.sort === "RECOMMENDED" ? null : next.sort,
           minPrice: next.minPrice === undefined ? null : String(next.minPrice),
           maxPrice: next.maxPrice === undefined ? null : String(next.maxPrice),
+          duration: next.durations.map(String),
           page: null,
         }),
         { scroll: false },
@@ -151,6 +156,7 @@ export function useTourListState(): TourListState {
     sort,
     minPrice,
     maxPrice,
+    durations,
     page,
     changeQuery: setQuery,
     changeTopics,

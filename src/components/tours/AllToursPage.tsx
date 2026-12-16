@@ -208,6 +208,7 @@ export function AllToursPage() {
     sort,
     minPrice,
     maxPrice,
+    durations,
     page,
     changeTopics,
     applyFilters,
@@ -233,13 +234,14 @@ export function AllToursPage() {
       topicIds: topicIds.length ? topicIds : undefined,
       minPriceCents: minPrice === undefined ? undefined : minPrice * 100,
       maxPriceCents: maxPrice === undefined ? undefined : maxPrice * 100,
+      durationMin: durations.length ? durations : undefined,
       sort,
       page,
       // A common multiple of the grid's column counts (1 / 2 / 3) so every full page fills
       // complete rows at any width — no empty bottom-right cell on the 3-column desktop layout.
       limit: 24,
     }),
-    [query, universityId, sort, topicIds, minPrice, maxPrice, page],
+    [query, universityId, sort, topicIds, minPrice, maxPrice, durations, page],
   );
 
   const { data, isLoading, isError, refetch } = useTourCatalog(filters);
@@ -313,6 +315,7 @@ export function AllToursPage() {
           sort={sort}
           minPrice={minPrice}
           maxPrice={maxPrice}
+          durations={durations}
           base={{
             q: query.trim() || undefined,
             universityId: universityId || undefined,

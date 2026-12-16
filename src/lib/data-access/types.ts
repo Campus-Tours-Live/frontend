@@ -363,6 +363,8 @@ export interface TourCatalogFilters {
   minPriceCents?: number;
   /** Inclusive upper price bound in cents; omit for no upper bound. */
   maxPriceCents?: number;
+  /** Tour lengths in minutes; a tour matches any of them. Omit for no duration filter. */
+  durationMin?: number[];
   sort?: TourCatalogSort;
   /** Zero-based page index. @default 0 */
   page?: number;
