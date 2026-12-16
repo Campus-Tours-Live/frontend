@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { RotateCcw, Telescope } from "lucide-react";
 import { assetUrl } from "@/lib/assets";
@@ -26,6 +26,7 @@ import {
   useTourTopics,
   type TourSummary,
 } from "@/lib/data-access";
+import { AppliedFilters } from "./AppliedFilters";
 import { TourProductCard } from "./TourProductCard";
 import { TourFiltersBar } from "./TourFiltersBar";
 import { TourFiltersModal } from "./TourFiltersModal";
@@ -252,6 +253,14 @@ export function AllToursPage() {
       ? "Available tours"
       : `${data?.totalElements ?? tours.length} tours`;
 
+  const hasPrice = minPrice !== undefined || maxPrice !== undefined;
+  const appliedCount = Number(hasPrice) + Number(durations.length > 0);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const focusFiltersButton = useCallback(() => filtersButton.current?.focus(), []);
+  // Chip removals go through the same single URL update as the modal; sort is always kept.
+  const changeApplied = (next: Partial<Parameters<typeof applyFilters>[0]>) =>
+    applyFilters({ sort, minPrice, maxPrice, durations, ...next });
+
   const reset = () => {
     resetState();
     void refetch();
@@ -308,6 +317,19 @@ export function AllToursPage() {
           topicIds={topicIds}
           onTopicsChange={changeTopics}
           onOpenFilters={() => setModalOpen(true)}
+          appliedCount={appliedCount}
+          filtersButtonRef={filtersButton}
+        />
+        <AppliedFilters
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          durations={durations}
+          onRemovePrice={() => changeApplied({ minPrice: undefined, maxPrice: undefined })}
+          onRemoveDuration={(minutes) =>
+            changeApplied({ durations: durations.filter((d) => d !== minutes) })
+          }
+          onClear={() => changeApplied({ minPrice: undefined, maxPrice: undefined, durations: [] })}
+          onEmptied={focusFiltersButton}
         />
         <TourFiltersModal
           open={modalOpen}

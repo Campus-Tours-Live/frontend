@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { Button, Chip } from "@/components/ui";
+import { Badge, Button, Chip } from "@/components/ui";
 import { canonicalizeTopicIds, useTourTopics } from "@/lib/data-access";
 
 /**
@@ -13,10 +13,15 @@ export function TourFiltersBar({
   topicIds,
   onTopicsChange,
   onOpenFilters,
+  appliedCount = 0,
+  filtersButtonRef,
 }: {
   topicIds: string[];
   onTopicsChange: (ids: string[]) => void;
   onOpenFilters: () => void;
+  /** How many filter types from the modal are applied; shown as a badge on the button. */
+  appliedCount?: number;
+  filtersButtonRef?: Ref<HTMLButtonElement>;
 }) {
   const { data: topics } = useTourTopics();
   const options = topics ?? [];
@@ -43,6 +48,8 @@ export function TourFiltersBar({
   return (
     <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
       <Button
+        ref={filtersButtonRef}
+        aria-label={appliedCount ? `Filters, ${appliedCount} applied` : undefined}
         variant="secondary"
         size="small"
         onClick={onOpenFilters}
@@ -50,6 +57,7 @@ export function TourFiltersBar({
       >
         <SlidersHorizontal size={15} strokeWidth={2} aria-hidden />
         Filters
+        {appliedCount ? <Badge aria-hidden>{appliedCount}</Badge> : null}
       </Button>
       <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden />
       <Chip
