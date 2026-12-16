@@ -318,7 +318,6 @@ export function AllToursPage() {
             universityId: universityId || undefined,
             topicIds: topicIds.length ? topicIds : undefined,
           }}
-          resultCount={data?.totalElements ?? tours.length}
           onApply={applyFilters}
         />
 

@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { TourCatalogSort } from "@/lib/data-access";
+import { MAX_PRICE_DOLLARS, parseWholeDollars } from "./price";
 
 const SORTS = new Set<TourCatalogSort>(["RECOMMENDED", "RATING", "PRICE_ASC", "PRICE_DESC"]);
 const QUERY_DEBOUNCE_MS = 250;
 
-/** A whole-dollar price from the URL: a non-negative integer, else `undefined` (ignored). */
+/** A whole-dollar price from the URL; anything else, or above the cap, is ignored. */
 function parsePrice(raw: string | null): number | undefined {
-  if (raw === null || !/^\d+$/.test(raw.trim())) return undefined;
-  return Number(raw.trim());
+  const value = raw === null ? undefined : parseWholeDollars(raw);
+  return value === undefined || value > MAX_PRICE_DOLLARS ? undefined : value;
 }
 
 export interface TourListState {
@@ -61,8 +62,13 @@ export function useTourListState(): TourListState {
   const universityId = params.get("universityId") ?? "";
   const sortParam = params.get("sort") as TourCatalogSort | null;
   const sort = sortParam && SORTS.has(sortParam) ? sortParam : "RECOMMENDED";
-  const minPrice = parsePrice(params.get("minPrice"));
-  const maxPrice = parsePrice(params.get("maxPrice"));
+  const rawMin = parsePrice(params.get("minPrice"));
+  const rawMax = parsePrice(params.get("maxPrice"));
+  // An inverted range (hand-edited or stale link) would 422 and strand the page on its error state,
+  // so drop both bounds rather than guess which one was meant.
+  const inverted = rawMin !== undefined && rawMax !== undefined && rawMin > rawMax;
+  const minPrice = inverted ? undefined : rawMin;
+  const maxPrice = inverted ? undefined : rawMax;
   const pageParam = Number(params.get("page"));
   const page = Number.isFinite(pageParam) && pageParam > 1 ? pageParam - 1 : 0;
 
